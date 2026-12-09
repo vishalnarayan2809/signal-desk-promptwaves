@@ -1,0 +1,17 @@
+# PromptWaves submission checklist
+
+## Round 1 · Hack2Skill
+- [Official round page](https://hack2skill.com/event/promptwars-x-jsmyn_labs). Preferred Dec 9 at 11 p.m. IST; late accepted according to [the handbook](https://drive.google.com/file/d/1caV3fVVlWljsTO3dkNNhlE1gXPLL4HRj/view).
+- Create a **new** repository, not a fork. Extract this archive into it. Use the repo URL in the “deployed link” field if not deployed. LinkedIn profile link only, no post.
+- Suggested description: “Evidence-led paper research for INFY relative to NIFTY 50. Review a simulated market shock, follow claims to dated source passages, and see why an unverified item does not affect the forecast. Portfolio controls can veto new exposure independently of the thesis. The public preview uses simulation unless real-price display has been authorized.”
+
+## Final · Devfolio
+- [Official project site](https://promptwaves.devfolio.co/). Target before **8 p.m. IST Dec 10** ([public schedule](https://promptwaves.devfolio.co/schedule)); the participant handbook lists **10 p.m.** Verify cutoff in official announcements rather than relying on the later time.
+- Required: repo with source/model disclosure, deployed URL, screenshots, and working demo video. Join the organizer WhatsApp group yourself if you haven’t.
+- Before submission: verify that organizers accept your market-data approach; the brief calls for live Indian market data and separately permits historical sources in the rule list. Do not present the private historical adapter or offline fixtures as an organizer-approved live data solution. Run the real model once and capture it if claiming the AI lane is live-verified. The provided video captures the tested rules path, not a live model response.
+- For a **static** deployed walkthrough, publish only the `public-preview/` folder (its index.html is the self-contained build). It intentionally includes no provider keys or private feed. It does not include the server-only AI lane; use that privately to demo with Groq. A public AI deployment with processing budget and authorized data needs explicit approval and further hosting setup.
+- Install Playwright and Chromium in a temporary workspace on a computer that permits it. In this project folder, run `node ui.test.cjs` and `node capture.cjs`, with Playwright resolvable from Node; set `CHROMIUM_BIN` only if using an already installed browser. The capture script writes real application screenshots and a recording to `submission-media/`. The video is silent; use the narration below if recording manually. This kit includes a captioned 40-second Chromium walkthrough, three screenshots, and a browser-exported sample audit in submission-media/. See README for testing the optional live model.
+- Verify the deployed page signed out. Run the baseline and a shock on the deployed build. Reopen the video and source links.
+
+## 45–60 second demo narration
+“Signal Desk asks whether Infosys will beat the NIFTY 50 over the next five sessions. The default demo uses synthetic prices. At baseline, the three views disagree. Here is the exact guidance passage behind the filing view. Now I’ll run a fictional guidance update: the estimate moves from 46% to 61%. Paste an unsourced rumour, and it’s quarantined: it moves nothing. The embedded instruction is also ignored. The evidence can change the forecast, but it cannot override the paper risk rules. At a 5% drawdown, this stronger forecast still can’t open a position. Every decision remains inspectable in the audit.”

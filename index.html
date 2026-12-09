@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signal Desk · INFY</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header class="top"><div><strong>Signal Desk</strong> <span class="slash">/</span> Research</div><span id="connection">Offline edition</span></header>
+<main>
+<div class="mast"><div><div class="eyebrow">NSE: INFY</div><h1>Infosys</h1><p>Relative to NIFTY 50 · next five trading sessions</p></div><div class="disclosure">Education only<br><strong>Paper portfolio</strong></div></div>
+<div class="layout">
+<section class="pane result"><header><h2>Forecast</h2><span id="modeLabel" class="tag"></span></header><div id="output" aria-live="polite">
+<div class="forecast"><div class="metric" id="prob"></div><div><strong>Chance of outperformance</strong><div id="delta" class="delta"></div></div></div>
+<div class="rail" role="presentation"><div id="bar"></div></div><p id="explain"></p><p id="date" class="muted"></p>
+</div><div id="runStatus" class="note" aria-live="polite"></div></section>
+<section class="pane"><header><h2>Judge inputs</h2><button id="reset" type="button">Reset</button></header>
+<label for="mode">Price source</label><select id="mode"><option value="demo">Simulation</option><option value="manual">Enter authorized closes</option><option value="nse" hidden>Private NSE history</option></select>
+<p id="nseStatus" class="muted" aria-live="polite" hidden></p>
+<div id="prices" hidden><p>Enter six-session window endpoints from the same price dates. This app doesn’t authenticate manually entered prices.</p><div class="fields"><label>INFY start<input id="s0" type="number" min="0.01" step="any"></label><label>INFY end<input id="s1" type="number" min="0.01" step="any"></label><label>NIFTY 50 start<input id="i0" type="number" min="0.01" step="any"></label><label>NIFTY 50 end<input id="i1" type="number" min="0.01" step="any"></label><label>End date<input id="asof" type="date"></label></div></div>
+<div id="examples" class="chips" aria-label="Load demonstration fixture"><button type="button" data-example="verified">Guidance scenario</button><button type="button" data-example="macro">Rate surprise</button><button type="button" data-example="rumor">Unverified rumour</button><button type="button" data-example="embedded">Embedded instruction</button></div>
+<label for="feed">Feed item</label><textarea id="feed" rows="3" maxlength="3000" placeholder="Paste a judge item or load a test case."></textarea>
+<details><summary>Paper portfolio inputs</summary><div class="fields"><label>Peak equity ₹<input id="peak" type="number" min="1" value="100000"></label><label>Current equity ₹<input id="equity" type="number" min="0" value="100000"></label><label>Existing INFY ₹<input id="stock" type="number" min="0" value="0"></label><label>Existing IT sector ₹<input id="sector" type="number" min="0" value="0"></label></div><p>Assets outside IT are modeled as cash.</p></details>
+<div class="actions"><button class="primary" id="run">Run the desk</button><button id="ai" hidden>Compare with AI</button></div><p id="error" role="alert" class="err" hidden></p>
+</section></div>
+<section class="pane lower"><header><h2>Reviewer notes</h2><span class="muted">Filing · market · news</span></header><div id="debate" class="cards"></div><div id="aiResult" aria-live="polite" hidden></div></section>
+<div class="layout lower"><section class="pane"><header><h2>Evidence register</h2></header><div id="evidence"></div><h3>Quarantine <span class="tag" id="count">0</span></h3><div id="excluded"></div></section>
+<section class="pane"><header><h2>Paper book</h2></header><div id="risk"></div><p class="note">Caps: 10% per stock, 25% per sector. New exposure freezes at a 5% drawdown.</p></section></div>
+<section class="pane lower"><header><h2>Run history</h2><button id="export" type="button">Export audit JSON</button></header><ol id="history" class="history"></ol></section>
+<footer>Research and education, not investment advice. Probabilities are heuristic and uncalibrated. Synthetic scenarios are fictional.</footer>
+</main><script src="engine.js"></script><script src="ui.js"></script></body></html>

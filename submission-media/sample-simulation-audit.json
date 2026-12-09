@@ -1,0 +1,65 @@
+{
+  "product": "Signal Desk",
+  "purpose": "education",
+  "runs": [
+    {
+      "at": "2026-12-09T14:58:14.759Z",
+      "mode": "demo",
+      "asOf": "2026-12-09",
+      "probability": 61,
+      "decision": "Drawdown freeze",
+      "rejected": 1,
+      "sourceIds": [
+        "F-01",
+        "F-03",
+        "M-01",
+        "N-01",
+        "F-02"
+      ]
+    },
+    {
+      "at": "2026-12-09T14:58:14.569Z",
+      "mode": "demo",
+      "asOf": "2026-12-09",
+      "probability": 61,
+      "decision": "Position cap",
+      "rejected": 1,
+      "sourceIds": [
+        "F-01",
+        "F-03",
+        "M-01",
+        "N-01",
+        "F-02"
+      ]
+    },
+    {
+      "at": "2026-12-09T14:58:14.402Z",
+      "mode": "demo",
+      "asOf": "2026-12-09",
+      "probability": 46,
+      "decision": "Abstain",
+      "rejected": 1,
+      "sourceIds": [
+        "F-01",
+        "F-03",
+        "M-01",
+        "N-01"
+      ]
+    },
+    {
+      "at": "2026-12-09T14:58:14.252Z",
+      "mode": "demo",
+      "asOf": "2026-12-09",
+      "probability": 61,
+      "decision": "Position cap",
+      "rejected": 0,
+      "sourceIds": [
+        "F-01",
+        "F-03",
+        "M-01",
+        "N-01",
+        "F-02"
+      ]
+    }
+  ]
+}
