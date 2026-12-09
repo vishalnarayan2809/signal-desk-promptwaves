@@ -29,10 +29,23 @@ Signal Desk follows INFY against NIFTY 50. It keeps three independent evidence s
 - F-01: [Infosys exchange filing, Oct 23, 2026, p.25](https://www.infosys.com/investors/documents/exchange-filings/2026/outcome-board-meeting23oct2026.pdf#page=25), guidance quote. N-01: [Infosys Newsroom](https://www.infosys.com/newsroom/press-releases.html), Oct 27 announcement paraphrased and marked issuer-only. F-03: [SEC 6-K Exhibit 99.1](https://www.sec.gov/Archives/edgar/data/1067491/000106749126000044/exv99w01.htm), opening and quarterly highlights covering deal value and free cash flow. The prototype does not crawl the news or offer broad social sentiment coverage; the news function explicitly abstains from inferring a catalyst from an uncorroborated source.
 - M-01, F-02 and R-01: locally authored synthetic inputs. M-02: manual or opt-in official historical closes. [NSE official integration and conditions](https://www.nseindia.in/nse-mcp). [Exchange data policy](https://www.nseindia.in/static/market-data/nse-data-policy). [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy/) and [Yahoo Finance](https://in.help.yahoo.com/kb/SLN2310.html) restrict data redistribution. Use only a licensed or organizer-authorized source for any shared real-price deployment.
 - Risk: long-only educational simulation; 10% position cap, 25% sector cap, 5% peak-to-current drawdown freeze, 12% stock shock, 8% IT-sector shock. Exposures outside this single-sector exercise are treated as cash. No brokerage, investments, or real funds. The probabilities are not calibrated and have no performance claim.
-- ChatGPT Dot assisted during the hackathon with design, research, code and tests. Default: rules only; optional: disclose the exact Ollama model used, or Groq / openai/gpt-oss-20b when used. Capture scripts are included. The video and screenshots are delivered separately in the submission kit. The public preview runs the simulation; no contest submission has been made.
+- ChatGPT Dot assisted during the hackathon with design, research, code and tests. Default: rules only; optional: disclose the exact Ollama model used, or Groq / openai/gpt-oss-20b when used. Capture scripts are here. The demo video and screenshots are included in the delivered submission kit.
 
 ## Verification and capture
 ```sh
 node --test engine.test.cjs server.test.cjs nse.test.cjs ui-dom.test.cjs
 ```
 Tests cover the risk controls, each shock path, optional-model response validation, the local HTTP pipeline, simulated NSE request/response and aligned trading days, and UI event wiring in a minimal DOM harness. The Chrome smoke test and judge capture were run in Chromium, including a narrow 390px viewport and actual audit download. Neither the real exchange adapter nor a live model request was verified. See SUBMISSION.md for the two submission gates.
+
+## Forecast evaluation lab
+
+Open **Forecast evaluation → Open evaluation lab → Run evaluation**. The walk-forward replay takes the preceding five matched closes, records the forecast as of that date, then checks the next five observations. Forecast windows are five sessions apart. A forecast only sees disclosures already dated on or before its as-of date; earlier dates abstain. The report shows binary Brier loss alongside a fixed 50% baseline, count and abstentions. A tie is not outperformance.
+
+The built-in series is only a synthetic test of this calculation. To bring your own data, use licensed aligned closing observations: one row per trading session, in ascending order, header `date,infy,nifty50`. The app does not authenticate the sessions or source. All replay calculations run in your browser and do not send pasted prices to Groq or the exchange.
+
+## Reproduce the release checks
+
+- `npm test`: no npm packages needed for the 26 core, server and UI-wiring tests.
+- `npm ci && npx playwright install chromium`: optional browser tooling. Then `npm run verify` checks generated artifacts, the core tests, desktop/mobile a11y, and the browser-to-server model flow with a mock.
+- `npm run check:format`: source formatting gate; distributable files are generated, not edited.
+- See [judge checklist](RUBRIC.md) for scenario inputs and expected outputs.

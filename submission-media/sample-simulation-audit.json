@@ -3,10 +3,12 @@
   "purpose": "education",
   "runs": [
     {
-      "at": "2026-12-09T14:58:14.759Z",
+      "at": "2026-12-09T15:17:35.590Z",
       "mode": "demo",
       "asOf": "2026-12-09",
       "probability": 61,
+      "benchmark": "NIFTY 50",
+      "horizonSessions": 5,
       "decision": "Drawdown freeze",
       "rejected": 1,
       "sourceIds": [
@@ -15,13 +17,61 @@
         "M-01",
         "N-01",
         "F-02"
-      ]
+      ],
+      "judge": {
+        "policy": "Weighted evidence, then logistic mapping; no calibration claim",
+        "score": 0.43650000000000005,
+        "contributions": [
+          {
+            "role": "Filings analyst",
+            "weight": 0.55,
+            "signal": 0.75,
+            "weighted": 0.41250000000000003,
+            "sourceIds": [
+              "F-01",
+              "F-02",
+              "F-03"
+            ]
+          },
+          {
+            "role": "Market analyst",
+            "weight": 0.3,
+            "signal": 0.08,
+            "weighted": 0.024,
+            "sourceIds": [
+              "M-01"
+            ]
+          },
+          {
+            "role": "News analyst",
+            "weight": 0.15,
+            "signal": 0,
+            "weighted": 0,
+            "sourceIds": [
+              "N-01"
+            ]
+          }
+        ]
+      },
+      "allocation": {
+        "add": 0,
+        "cash": 95000,
+        "rule": "Drawdown freeze",
+        "drawdown": 5,
+        "stockPct": 0,
+        "sectorPct": 0,
+        "stockShock": 0,
+        "sectorShock": 0,
+        "violations": []
+      }
     },
     {
-      "at": "2026-12-09T14:58:14.569Z",
+      "at": "2026-12-09T15:17:35.391Z",
       "mode": "demo",
       "asOf": "2026-12-09",
       "probability": 61,
+      "benchmark": "NIFTY 50",
+      "horizonSessions": 5,
       "decision": "Position cap",
       "rejected": 1,
       "sourceIds": [
@@ -30,13 +80,61 @@
         "M-01",
         "N-01",
         "F-02"
-      ]
+      ],
+      "judge": {
+        "policy": "Weighted evidence, then logistic mapping; no calibration claim",
+        "score": 0.43650000000000005,
+        "contributions": [
+          {
+            "role": "Filings analyst",
+            "weight": 0.55,
+            "signal": 0.75,
+            "weighted": 0.41250000000000003,
+            "sourceIds": [
+              "F-01",
+              "F-02",
+              "F-03"
+            ]
+          },
+          {
+            "role": "Market analyst",
+            "weight": 0.3,
+            "signal": 0.08,
+            "weighted": 0.024,
+            "sourceIds": [
+              "M-01"
+            ]
+          },
+          {
+            "role": "News analyst",
+            "weight": 0.15,
+            "signal": 0,
+            "weighted": 0,
+            "sourceIds": [
+              "N-01"
+            ]
+          }
+        ]
+      },
+      "allocation": {
+        "add": 10000,
+        "cash": 90000,
+        "rule": "Position cap",
+        "drawdown": 0,
+        "stockPct": 10,
+        "sectorPct": 10,
+        "stockShock": 1200,
+        "sectorShock": 800,
+        "violations": []
+      }
     },
     {
-      "at": "2026-12-09T14:58:14.402Z",
+      "at": "2026-12-09T15:17:35.206Z",
       "mode": "demo",
       "asOf": "2026-12-09",
       "probability": 46,
+      "benchmark": "NIFTY 50",
+      "horizonSessions": 5,
       "decision": "Abstain",
       "rejected": 1,
       "sourceIds": [
@@ -44,13 +142,60 @@
         "F-03",
         "M-01",
         "N-01"
-      ]
+      ],
+      "judge": {
+        "policy": "Weighted evidence, then logistic mapping; no calibration claim",
+        "score": -0.14100000000000001,
+        "contributions": [
+          {
+            "role": "Filings analyst",
+            "weight": 0.55,
+            "signal": -0.3,
+            "weighted": -0.165,
+            "sourceIds": [
+              "F-01",
+              "F-03"
+            ]
+          },
+          {
+            "role": "Market analyst",
+            "weight": 0.3,
+            "signal": 0.08,
+            "weighted": 0.024,
+            "sourceIds": [
+              "M-01"
+            ]
+          },
+          {
+            "role": "News analyst",
+            "weight": 0.15,
+            "signal": 0,
+            "weighted": 0,
+            "sourceIds": [
+              "N-01"
+            ]
+          }
+        ]
+      },
+      "allocation": {
+        "add": 0,
+        "cash": 100000,
+        "rule": "Abstain",
+        "drawdown": 0,
+        "stockPct": 0,
+        "sectorPct": 0,
+        "stockShock": 0,
+        "sectorShock": 0,
+        "violations": []
+      }
     },
     {
-      "at": "2026-12-09T14:58:14.252Z",
+      "at": "2026-12-09T15:17:34.994Z",
       "mode": "demo",
       "asOf": "2026-12-09",
       "probability": 61,
+      "benchmark": "NIFTY 50",
+      "horizonSessions": 5,
       "decision": "Position cap",
       "rejected": 0,
       "sourceIds": [
@@ -59,7 +204,53 @@
         "M-01",
         "N-01",
         "F-02"
-      ]
+      ],
+      "judge": {
+        "policy": "Weighted evidence, then logistic mapping; no calibration claim",
+        "score": 0.43650000000000005,
+        "contributions": [
+          {
+            "role": "Filings analyst",
+            "weight": 0.55,
+            "signal": 0.75,
+            "weighted": 0.41250000000000003,
+            "sourceIds": [
+              "F-01",
+              "F-02",
+              "F-03"
+            ]
+          },
+          {
+            "role": "Market analyst",
+            "weight": 0.3,
+            "signal": 0.08,
+            "weighted": 0.024,
+            "sourceIds": [
+              "M-01"
+            ]
+          },
+          {
+            "role": "News analyst",
+            "weight": 0.15,
+            "signal": 0,
+            "weighted": 0,
+            "sourceIds": [
+              "N-01"
+            ]
+          }
+        ]
+      },
+      "allocation": {
+        "add": 10000,
+        "cash": 90000,
+        "rule": "Position cap",
+        "drawdown": 0,
+        "stockPct": 10,
+        "sectorPct": 10,
+        "stockShock": 1200,
+        "sectorShock": 800,
+        "violations": []
+      }
     }
   ]
 }

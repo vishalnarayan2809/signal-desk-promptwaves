@@ -1,0 +1,20 @@
+{
+  "name": "signal-desk-promptwaves",
+  "version": "3.0.0",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.cjs",
+    "build": "python3 build.py",
+    "check:build": "python3 build.py --check",
+    "test": "node --test engine.test.cjs evaluation.test.cjs nse.test.cjs server.test.cjs ui-dom.test.cjs",
+    "test:browser": "node ui.test.cjs && node ui-model.test.cjs && node ui-accessibility.test.cjs",
+    "check:format": "prettier --check '*.js' '*.cjs' style.css",
+    "verify": "npm run check:build && npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.3",
+    "playwright": "1.49.1",
+    "prettier": "3.5.3"
+  }
+}
