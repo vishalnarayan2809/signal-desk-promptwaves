@@ -19,7 +19,7 @@ let revision = 0,
   nseReady = false,
   simulationOnly = false,
   last = null;
-let authorizedReady = false;
+let authorizedReady = false, hasApprovedCloses = false;
 function evidenceRows(evidence) {
   $("evidence").replaceChildren(...evidence.map(s => {
     const box = mk("details", "", "entry");
@@ -58,9 +58,9 @@ function result() {
     last = null;
     $("prob").textContent = "—";
     $("bar").style.width = "0%";
-    $("modeLabel").textContent = "Historical · Groq";
+    $("modeLabel").textContent = hasApprovedCloses ? "Historical closes · Groq" : "Market context · Groq";
     $("delta").textContent = "No agent result yet";
-    $("explain").textContent = "Run the desk to request a real Groq forecast based on an authorized historical snapshot.";
+    $("explain").textContent = hasApprovedCloses ? "Run the desk to request a real Groq review of authorized historical closes." : "Run the desk for a real Groq review of dated issuer evidence and licensed market mood, not a price feed.";
     $("runStatus").textContent = $("date").textContent = $("verdict").textContent = "";
     $("error").hidden = true;
     $("count").textContent = "0";
@@ -208,7 +208,7 @@ async function runAuthorized() {
   }) : [mk("p","Nothing quarantined in this run.","muted")]));
   const code=$("judgePass").value;
   if (!authorizedReady || !code) {
-    $("error").textContent = "A configured market snapshot and judge access code are needed.";
+    $("error").textContent = "The Groq backend must be configured and a judge access code entered.";
     $("error").hidden=false;
     return;
   }
@@ -222,7 +222,7 @@ async function runAuthorized() {
     const flow=await response.json();
     if (revision!==started || $("mode").value !== "authorized") return;
     if (!response.ok) throw Error(flow.error || "The review did not complete.");
-    const {probability,reviewers,include,evidence,asOf,windowStart,model}=flow;
+    const {probability,reviewers,include,evidence,asOf,windowStart,model,mode}=flow;
     const a=SignalDesk.risk(probability ?? 0,...riskInputs);
     $("prob").textContent=probability===null?"—":probability+"%";
     $("bar").style.width=(probability??0)+"%";
@@ -230,7 +230,7 @@ async function runAuthorized() {
     $("date").textContent="As of "+asOf+" · five-session outlook · paper research only";
     $("explain").textContent=probability===null?"The review yielded no eligible forecast.":"This is a heuristic, not calibrated investment advice. The portfolio must independently pass the paper risk rules.";
     $("verdict").textContent="Judge included "+include.length+" of "+reviewers.length+" reviews.";
-    $("runStatus").textContent = "Groq · "+model+" · actual historical closes "+windowStart+" to "+asOf+". Not a live price feed.";
+    $("runStatus").textContent = "Groq · "+model+" · "+(mode === "authorized-historical" ? "Historical closes " : "Issuer filings and ChartMine market mood; no closing prices. Market observations: ")+windowStart+" to "+asOf+". Not a live price feed.";
     $("debate").replaceChildren(...reviewers.map((review,i)=>{
       const box=mk("article","","card");
       box.append(mk("strong",review.role),mk("span",review.stance,"tag"),mk("p",include.includes(i)?"Admitted by judge.":"Not admitted by judge."));
@@ -361,7 +361,11 @@ if (
     .then((s) => {
       authorizedReady = !!s.authorizedReady;
       const modeRow = $("mode").querySelector("[value=authorized]");
-      if (modeRow) modeRow.hidden = !authorizedReady;
+      hasApprovedCloses = !!s.priceDataReady;
+      if (modeRow) {
+        modeRow.hidden = !authorizedReady;
+        modeRow.textContent = hasApprovedCloses ? "Authorized historical closes + Groq" : "Groq · licensed market context";
+      }
       if (authorizedReady) {
         $("mode").value = "authorized";
         $("mode").onchange();

@@ -1,6 +1,6 @@
 # Signal Desk
 
-> **groq-live branch:** This is a separate Netlify build, not the existing static submission. Start with [live setup](LIVE-SETUP.md). The real mode runs three separate Groq reviewers and a judge against an authorized, dated snapshot. It remains disabled until the owner configures a key, judge code and approved data. No real model call or exchange feed has been verified as part of the local test suite.
+> **groq-live branch:** This is a separate Netlify build, not the existing static submission. Start with [live setup](LIVE-SETUP.md). The real mode runs three separate Groq reviewers and a judge against dated issuer documents and a [licensed ChartMine market indicator](https://chartmine.ai/open-data/), or an optional authorized closing-price snapshot. A server-side key and judge code enable the agent mode. The market indicator is not a price feed or proof of stock-relative movement. No real model call or exchange feed has been verified as part of the local test suite.
 PromptWaves 2026 · “Signal in the noise” · educational Indian-equities research.
 
 Signal Desk follows INFY against NIFTY 50. It keeps three independent evidence streams separate (filings, relative close-to-close performance, issuer news), shows a judge verdict with a forecast horizon, and lets a skeptical judge add a feed item and rerun it. A separate paper-risk model can veto exposure. The UI is a plain research ledger rather than a promo landing page.

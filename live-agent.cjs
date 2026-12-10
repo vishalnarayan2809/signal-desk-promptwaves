@@ -2,6 +2,17 @@
 const { timingSafeEqual, createHash } = require("node:crypto");
 const e = require("./engine.js");
 const { review } = require("./reviews.cjs");
+const {source:contextSource,first:contextFirst,end:contextEnd} = require("./chartmine-context.cjs");
+function chartmineContext() {
+  // Only provider-calculated, licensed scores are packaged. No exchange closes are used.
+  const evidence = [e.sources.filing,e.sources.context,contextSource,e.sources.news];
+  if (evidence.some(x => x.date > contextEnd)) throw Error("Look-ahead in source catalog");
+  return {evidence,reviewers:[
+    {role:"Filings analyst",ids:["F-01","F-03"]},
+    {role:"Market analyst",ids:["M-03"]},
+    {role:"News analyst",ids:["N-01"]}
+  ], marketPolicy:"Use dated broad market mood only as context. It cannot establish an INFY-versus-NIFTY price trend or show future performance. Prefer neutral or abstain without company-relative evidence."};
+}
 
 const model = "openai/gpt-oss-20b";
 const json = (status, data) => Response.json(data, { status, headers: {
@@ -52,13 +63,14 @@ function createHandler(get, transport = fetch) {
     const accessReady = typeof pass === "string" && pass.length >= 16 && pass.length <= 128;
     let market;
     try { market = validateSnapshot(get("SIGNAL_AUTHORIZED_CLOSES_JSON"), get("SIGNAL_DATA_RIGHTS_CONFIRMED")); } catch {}
-    const ready = Boolean(key && accessReady && market);
+    const ready = Boolean(key && accessReady);
+    const dataMode = market ? "authorized-historical" : "licensed-market-context";
     if (path === "/api/status") {
       if (req.method !== "GET") return json(405,{error:"Method not allowed."});
-      return json(200,{enabled:false,nse:false,authorizedReady:ready,authorizedMode:true});
+      return json(200,{enabled:false,nse:false,authorizedReady:ready,authorizedMode:true,dataMode:ready?dataMode:null,priceDataReady:Boolean(ready&&market)});
     }
     if (req.method !== "POST") return json(405,{error:"Method not allowed."});
-    if (!ready) return json(503,{error:"Real agent mode is not configured. No simulation was substituted."});
+    if (!ready) return json(503,{error:"Real agent mode needs a server-side Groq key and judge access code. No simulation was substituted."});
     const origin = req.headers.get("origin");
     if (origin !== new URL(req.url).origin) return json(403,{error:"Same-origin request required."});
     if (!/^application\/json(?:;|$)/i.test(req.headers.get("content-type") || "")) return json(415,{error:"JSON required."});
@@ -83,8 +95,8 @@ function createHandler(get, transport = fetch) {
     if (inFlight) return json(429,{error:"A run is already in progress."});
     inFlight = true;
     try {
-      const gated = e.evaluate({mode:"manual",prices:market.prices,asOf:market.end});
-      gated.evidence = gated.evidence.map(s => s.id === "M-02" ? market.source : s);
+      const gated = market ? e.evaluate({mode:"manual",prices:market.prices,asOf:market.end}) : chartmineContext();
+      if (market) gated.evidence = gated.evidence.map(s => s.id === "M-02" ? market.source : s);
       const softTimeout = AbortSignal.timeout(21500);
       const out = await review(gated, async (messages,schema) => {
         const response = await transport("https://api.groq.com/openai/v1/chat/completions", {
@@ -99,8 +111,8 @@ function createHandler(get, transport = fetch) {
           throw Error("Incomplete review");
         return JSON.parse(choice.message.content);
       });
-      return json(200,{...out, mode:"authorized-historical", backend:"Groq", model, asOf:market.end,
-        windowStart:market.first, evidence:gated.evidence});
+      return json(200,{...out, mode:dataMode, backend:"Groq", model, asOf:market?.end ?? contextEnd,
+        windowStart:market?.first ?? contextFirst, evidence:gated.evidence});
     } catch {
       return json(502,{error:"Groq did not complete the review. No simulated result was substituted."});
     } finally { inFlight = false; }

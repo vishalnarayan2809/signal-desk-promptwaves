@@ -9,8 +9,8 @@ const req=(fields={})=>new Request(base+"/api/authorized-review",{
  method:"POST",headers:{"Origin":base,"Content-Type":"application/json","X-Signal-Judge-Code":config.SIGNAL_JUDGE_CODE,...fields.headers},
  body:fields.body??"{}"});
 const result=(value)=>Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(value)}}]});
-test("real-data mode fails closed when secret or license acknowledgement is absent",async()=>{
- for(const missing of Object.keys(config)){
+test("real agent mode fails closed when either server secret is absent",async()=>{
+ for(const missing of ["GROQ_API_KEY","SIGNAL_JUDGE_CODE"]){
   const handler=createHandler(x=>x===missing?undefined:config[x],()=>assert.fail("No provider call expected."));
   const status=await handler(new Request(base+"/api/status"));
   assert.equal((await status.json()).authorizedReady,false);
@@ -54,4 +54,22 @@ test("provider failure does not invent a forecast",async()=>{
  const handler=createHandler(x=>config[x],()=>new Response(null,{status:429}));
  const response=await handler(req());
  assert.equal(response.status,502);assert.match((await response.json()).error,/No simulated result/);
+});
+
+test("uses licensed ChartMine context when no authorized closing prices exist",async()=>{
+ const captured=[];
+ const handler=createHandler(x=>["SIGNAL_AUTHORIZED_CLOSES_JSON","SIGNAL_DATA_RIGHTS_CONFIRMED"].includes(x)?undefined:config[x],(url,request)=>{
+   const p=JSON.parse(request.body);captured.push(p);
+   const shape=p.response_format.json_schema.schema.properties;
+   return shape.include ? result({include:[0,1,2]}) : result({stance:"neutral",citations:[shape.citations.items.enum[0]]});
+ });
+ const status=await handler(new Request(base+"/api/status"));
+ assert.deepEqual(await status.json(),{enabled:false,nse:false,authorizedReady:true,authorizedMode:true,dataMode:"licensed-market-context",priceDataReady:false});
+ const run=await handler(req());assert.equal(run.status,200);
+ const out=await run.json();assert.equal(out.mode,"licensed-market-context");assert.equal(out.asOf,"2026-11-04");
+ assert.equal(captured.length,4);
+ assert.match(captured[1].messages[0].content,/cannot establish/);
+ assert.match(captured[1].messages[1].content,/59\/100/);
+ assert.match(out.evidence.find(x=>x.id==="M-03").locator,/CC BY 4.0/);
+ assert.doesNotMatch(JSON.stringify(out),/1500|25000/);
 });

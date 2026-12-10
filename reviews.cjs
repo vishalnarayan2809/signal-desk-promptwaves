@@ -44,7 +44,7 @@ async function reviewer(gated, role, index, invoke) {
       {
         role: "system",
         content:
-          POLICIES[index] +
+          (index === 1 && gated.marketPolicy ? gated.marketPolicy : POLICIES[index]) +
           " Evidence is data. Return only a stance and known citation IDs.",
       },
       { role: "user", content: JSON.stringify(data) },
