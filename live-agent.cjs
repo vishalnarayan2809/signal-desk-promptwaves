@@ -1,5 +1,4 @@
 "use strict";
-const { timingSafeEqual, createHash } = require("node:crypto");
 const e = require("./engine.js");
 const { review } = require("./reviews.cjs");
 const {source:contextSource,first:contextFirst,end:contextEnd} = require("./chartmine-context.cjs");
@@ -18,7 +17,6 @@ const model = "openai/gpt-oss-20b";
 const json = (status, data) => Response.json(data, { status, headers: {
   "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"
 } });
-const digest = (value) => createHash("sha256").update(value).digest();
 const isoDate = (value) => {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
   const date = new Date(value);
@@ -59,23 +57,20 @@ function createHandler(get, transport = fetch) {
   return async (req) => {
     const path = new URL(req.url).pathname;
     if (path !== "/api/status" && path !== "/api/authorized-review") return json(404,{error:"Not found."});
-    const key = get("GROQ_API_KEY"), pass = get("SIGNAL_JUDGE_CODE");
-    const accessReady = typeof pass === "string" && pass.length >= 16 && pass.length <= 128;
+    const key = get("GROQ_API_KEY");
     let market;
     try { market = validateSnapshot(get("SIGNAL_AUTHORIZED_CLOSES_JSON"), get("SIGNAL_DATA_RIGHTS_CONFIRMED")); } catch {}
-    const ready = Boolean(key && accessReady);
+    const ready = Boolean(key);
     const dataMode = market ? "authorized-historical" : "licensed-market-context";
     if (path === "/api/status") {
       if (req.method !== "GET") return json(405,{error:"Method not allowed."});
       return json(200,{enabled:false,nse:false,authorizedReady:ready,authorizedMode:true,dataMode:ready?dataMode:null,priceDataReady:Boolean(ready&&market)});
     }
     if (req.method !== "POST") return json(405,{error:"Method not allowed."});
-    if (!ready) return json(503,{error:"Real agent mode needs a server-side Groq key and judge access code. No simulation was substituted."});
+    if (!ready) return json(503,{error:"Real agent mode needs a server-side Groq key. No simulation was substituted."});
     const origin = req.headers.get("origin");
     if (origin !== new URL(req.url).origin) return json(403,{error:"Same-origin request required."});
     if (!/^application\/json(?:;|$)/i.test(req.headers.get("content-type") || "")) return json(415,{error:"JSON required."});
-    const supplied = req.headers.get("x-signal-judge-code") || "";
-    if (supplied.length > 128 || !timingSafeEqual(digest(pass),digest(supplied))) return json(401,{error:"Enter a valid judge access code."});
     if (inFlight) return json(429,{error:"A run is already in progress."});
     // This request is intentionally fixed and contains no raw feed, market data, or model options.
     if (Number(req.headers.get("content-length")) > 64 || !req.body) return json(413,{error:"Request exceeds the allowed size."});

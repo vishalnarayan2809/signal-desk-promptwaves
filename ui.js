@@ -206,9 +206,8 @@ async function runAuthorized() {
     node.append(mk("p",why,"warning"),mk("p",text));
     return node;
   }) : [mk("p","Nothing quarantined in this run.","muted")]));
-  const code=$("judgePass").value;
-  if (!authorizedReady || !code) {
-    $("error").textContent = "The Groq backend must be configured and a judge access code entered.";
+  if (!authorizedReady) {
+    $("error").textContent = "The Groq backend must be configured.";
     $("error").hidden=false;
     return;
   }
@@ -218,7 +217,7 @@ async function runAuthorized() {
     const riskInputs=["peak","equity","stock","sector"].map(id=>$(id).valueAsNumber);
     SignalDesk.risk(0,...riskInputs);
     const response=await fetch("/api/authorized-review",{method:"POST",
-      headers:{"Content-Type":"application/json","X-Signal-Judge-Code":code},body:"{}"});
+      headers:{"Content-Type":"application/json"},body:"{}"});
     const flow=await response.json();
     if (revision!==started || $("mode").value !== "authorized") return;
     if (!response.ok) throw Error(flow.error || "The review did not complete.");
@@ -341,7 +340,6 @@ $("reset").onclick = () => {
 $("mode").onchange = () => {
   const mode = $("mode").value;
   $("prices").hidden = mode !== "manual";
-  $("judgeAccess").hidden = mode !== "authorized";
   $("examples").hidden = mode !== "demo";
   $("nseStatus").hidden = mode !== "nse";
   $("feed").value = "";

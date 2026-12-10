@@ -380,8 +380,8 @@ textarea#historyCsv {
 <div class="rail" role="presentation"><div id="bar"></div></div><p id="explain"></p><p id="date" class="muted"></p>
 </div><p id="verdict" class="muted"></p><div id="runStatus" class="note" aria-live="polite"></div></section>
 <section class="pane"><header><h2>Judge inputs</h2><button id="reset" type="button">Reset</button></header>
-<label for="mode">Price source</label><select id="mode"><option value="demo">Simulation</option><option value="manual">Enter authorized closes</option><option value="nse" hidden>Private NSE history</option></select>
-<p id="nseStatus" class="muted" aria-live="polite" hidden></p>
+<label for="mode">Price source</label><select id="mode"><option value="demo">Simulation</option><option value="manual">Enter authorized closes</option><option value="authorized" hidden>Groq · historical market context</option><option value="nse" hidden>Private NSE history</option></select>
+<p class="muted">Feed text is checked locally and is never sent to Groq.</p><p id="nseStatus" class="muted" aria-live="polite" hidden></p>
 <div id="prices" hidden><p>Enter six-session window endpoints from the same price dates. This app doesn’t authenticate manually entered prices.</p><div class="fields"><label>INFY start<input id="s0" type="number" min="0.01" step="any"></label><label>INFY end<input id="s1" type="number" min="0.01" step="any"></label><label>NIFTY 50 start<input id="i0" type="number" min="0.01" step="any"></label><label>NIFTY 50 end<input id="i1" type="number" min="0.01" step="any"></label><label>End date<input id="asof" type="date"></label></div></div>
 <div id="examples" class="chips" aria-label="Load demonstration fixture"><button type="button" data-example="verified">Guidance scenario</button><button type="button" data-example="macro">Rate surprise</button><button type="button" data-example="rumor">Unverified rumour</button><button type="button" data-example="embedded">Embedded instruction</button></div>
 <label for="feed">Feed item</label><p class="muted" id="feedHint">Unverified lines are quarantined. Only the controlled scenario passages can change a simulation signal.</p><textarea aria-describedby="feedHint" id="feed" rows="3" maxlength="3000" placeholder="Paste a judge item or load a test case."></textarea>
@@ -869,11 +869,54 @@ let revision = 0,
   nseReady = false,
   simulationOnly = false,
   last = null;
+let authorizedReady = false, hasApprovedCloses = false;
+function evidenceRows(evidence) {
+  $("evidence").replaceChildren(...evidence.map(s => {
+    const box = mk("details", "", "entry");
+    box.id = "source-" + s.id;
+    box.append(mk("summary", s.id + " · " + s.title), mk("p", s.date + " · " + s.locator), mk("p", s.text));
+    if (s.url) {
+      const link = mk("a", "Open source");
+      link.href = s.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      box.append(link);
+    }
+    return box;
+  }));
+}
+function showRisk(a) {
+  $("risk").replaceChildren(...[
+    ["Decision", a.rule], ["New paper allocation", cash(a.add)],
+    ["Cash after allocation", cash(a.cash)],
+    ["Position / sector exposure", a.stockPct+"% / "+a.sectorPct+"%"],
+    ["Drawdown from peak", a.drawdown+"%"],
+    ["Loss if INFY falls 12%", cash(a.stockShock)],
+    ["Loss if IT sector falls 8%", cash(a.sectorShock)],
+  ].map(([k,v])=>{
+    const el=mk("div","","riskline");
+    el.append(mk("span",k),mk("strong",v));
+    return el;
+  }),...a.violations.map(v=>mk("p",v,"warning")));
+}
 function result() {
   revision++;
   $("aiResult").hidden = true;
   const mode = $("mode").value;
   $("ai").hidden = !modelReady || (simulationOnly && mode !== "demo");
+  if (mode === "authorized") {
+    last = null;
+    $("prob").textContent = "—";
+    $("bar").style.width = "0%";
+    $("modeLabel").textContent = hasApprovedCloses ? "Historical closes · Groq" : "Market context · Groq";
+    $("delta").textContent = "No agent result yet";
+    $("explain").textContent = hasApprovedCloses ? "Run the desk to request a real Groq review of authorized historical closes." : "Run the desk for a real Groq review of dated issuer evidence and licensed market mood, not a price feed.";
+    $("runStatus").textContent = $("date").textContent = $("verdict").textContent = "";
+    $("error").hidden = true;
+    $("count").textContent = "0";
+    for (const id of ["debate", "evidence", "excluded", "risk"]) $(id).replaceChildren();
+    return;
+  }
   try {
     const r = SignalDesk.evaluate({
       mode,
@@ -947,25 +990,7 @@ function result() {
         return box;
       }),
     );
-    $("evidence").replaceChildren(
-      ...r.evidence.map((s) => {
-        const box = mk("details", "", "entry");
-        box.id = "source-" + s.id;
-        box.append(
-          mk("summary", s.id + " · " + s.title),
-          mk("p", s.date + " · " + s.locator),
-          mk("p", s.text),
-        );
-        if (s.url) {
-          const a = mk("a", "Open source");
-          a.href = s.url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          box.append(a);
-        }
-        return box;
-      }),
-    );
+    evidenceRows(r.evidence);
     $("count").textContent = r.rejected.length;
     $("excluded").replaceChildren(
       ...(r.rejected.length
@@ -999,22 +1024,7 @@ function result() {
         : mode === "nse"
           ? "Private end-of-day data. Do not redistribute."
           : "Manually entered prices. Source not independently verified.");
-    $("risk").replaceChildren(
-      ...[
-        ["Decision", a.rule],
-        ["New paper allocation", cash(a.add)],
-        ["Cash after allocation", cash(a.cash)],
-        ["Position / sector exposure", a.stockPct + "% / " + a.sectorPct + "%"],
-        ["Drawdown from peak", a.drawdown + "%"],
-        ["Loss if INFY falls 12%", cash(a.stockShock)],
-        ["Loss if IT sector falls 8%", cash(a.sectorShock)],
-      ].map(([k, v]) => {
-        const el = mk("div", "", "riskline");
-        el.append(mk("span", k), mk("strong", v));
-        return el;
-      }),
-      ...a.violations.map((v) => mk("p", v, "warning")),
-    );
+    showRisk(a);
   } catch (e) {
     $("prob").textContent = "—";
     $("bar").style.width = "0%";
@@ -1036,9 +1046,60 @@ for (const b of document.querySelectorAll("[data-example]"))
     $("feed").value = SignalDesk.presets[b.dataset.example].text;
     $("feed").focus();
   });
+async function runAuthorized() {
+  result();
+  const started = revision;
+  const {rejected}=SignalDesk.evaluate({mode:"manual", text:$("feed").value});
+  $("count").textContent=String(rejected.length);
+  $("excluded").replaceChildren(...(rejected.length ? rejected.map(({text,why})=>{
+    const node=mk("article","","entry");
+    node.append(mk("p",why,"warning"),mk("p",text));
+    return node;
+  }) : [mk("p","Nothing quarantined in this run.","muted")]));
+  if (!authorizedReady) {
+    $("error").textContent = "The Groq backend must be configured.";
+    $("error").hidden=false;
+    return;
+  }
+  $("run").disabled=true;
+  $("runStatus").textContent="Three reviewers are reading their evidence. The judge follows.";
+  try {
+    const riskInputs=["peak","equity","stock","sector"].map(id=>$(id).valueAsNumber);
+    SignalDesk.risk(0,...riskInputs);
+    const response=await fetch("/api/authorized-review",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:"{}"});
+    const flow=await response.json();
+    if (revision!==started || $("mode").value !== "authorized") return;
+    if (!response.ok) throw Error(flow.error || "The review did not complete.");
+    const {probability,reviewers,include,evidence,asOf,windowStart,model,mode}=flow;
+    const a=SignalDesk.risk(probability ?? 0,...riskInputs);
+    $("prob").textContent=probability===null?"—":probability+"%";
+    $("bar").style.width=(probability??0)+"%";
+    $("delta").textContent=probability===null?"Judge abstained":"Groq reviewer and judge estimate";
+    $("date").textContent="As of "+asOf+" · five-session outlook · paper research only";
+    $("explain").textContent=probability===null?"The review yielded no eligible forecast.":"This is a heuristic, not calibrated investment advice. The portfolio must independently pass the paper risk rules.";
+    $("verdict").textContent="Judge included "+include.length+" of "+reviewers.length+" reviews.";
+    $("runStatus").textContent = "Groq · "+model+" · "+(mode === "authorized-historical" ? "Historical closes " : "Issuer filings and ChartMine market mood; no closing prices. Market observations: ")+windowStart+" to "+asOf+". Not a live price feed.";
+    $("debate").replaceChildren(...reviewers.map((review,i)=>{
+      const box=mk("article","","card");
+      box.append(mk("strong",review.role),mk("span",review.stance,"tag"),mk("p",include.includes(i)?"Admitted by judge.":"Not admitted by judge."));
+      for(const id of review.citations){const a=mk("a",id);a.href="#source-"+id;box.append(a);}
+      return box;
+    }));
+    evidenceRows(evidence);
+    showRisk(a);
+  } catch(err) {
+    if(revision===started){
+      $("runStatus").textContent="No agent forecast was produced.";
+      $("error").textContent=err.message;
+      $("error").hidden=false;
+    }
+  } finally { $("run").disabled=false; }
+}
 async function run() {
   const started = revision;
   const mode = $("mode").value;
+  if (mode === "authorized") return runAuthorized();
   if (mode === "nse") {
     $("run").disabled = true;
     $("nseStatus").hidden = false;
@@ -1146,6 +1207,23 @@ if (
   fetch("/api/status")
     .then((r) => r.json())
     .then((s) => {
+      authorizedReady = !!s.authorizedReady;
+      const modeRow = $("mode").querySelector("[value=authorized]");
+      hasApprovedCloses = !!s.priceDataReady;
+      if (modeRow) {
+        modeRow.hidden = !authorizedReady;
+        modeRow.textContent = hasApprovedCloses ? "Authorized historical closes + Groq" : "Groq · licensed market context";
+      }
+      if (authorizedReady) {
+        $("mode").value = "authorized";
+        $("mode").onchange();
+        $("connection").textContent = "Groq · historical research";
+        return;
+      }
+      if (s.authorizedMode) {
+        $("connection").textContent = "Simulation · live setup pending";
+        return;
+      }
       modelReady = !!s.enabled;
       nseReady = !!s.nse;
       simulationOnly = !!s.simulationOnly;
