@@ -50,8 +50,8 @@ async function reviewer(gated, role, index, invoke) {
       { role: "user", content: JSON.stringify(data) },
     ],
     schema({
-      stance: { enum: STANCES },
-      citations: { type: "array", items: { enum: allowed } },
+      stance: { type: "string", enum: STANCES },
+      citations: { type: "array", items: { type: "string", enum: allowed } },
     }),
   );
   if (

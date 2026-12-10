@@ -19,11 +19,54 @@ let revision = 0,
   nseReady = false,
   simulationOnly = false,
   last = null;
+let authorizedReady = false;
+function evidenceRows(evidence) {
+  $("evidence").replaceChildren(...evidence.map(s => {
+    const box = mk("details", "", "entry");
+    box.id = "source-" + s.id;
+    box.append(mk("summary", s.id + " · " + s.title), mk("p", s.date + " · " + s.locator), mk("p", s.text));
+    if (s.url) {
+      const link = mk("a", "Open source");
+      link.href = s.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      box.append(link);
+    }
+    return box;
+  }));
+}
+function showRisk(a) {
+  $("risk").replaceChildren(...[
+    ["Decision", a.rule], ["New paper allocation", cash(a.add)],
+    ["Cash after allocation", cash(a.cash)],
+    ["Position / sector exposure", a.stockPct+"% / "+a.sectorPct+"%"],
+    ["Drawdown from peak", a.drawdown+"%"],
+    ["Loss if INFY falls 12%", cash(a.stockShock)],
+    ["Loss if IT sector falls 8%", cash(a.sectorShock)],
+  ].map(([k,v])=>{
+    const el=mk("div","","riskline");
+    el.append(mk("span",k),mk("strong",v));
+    return el;
+  }),...a.violations.map(v=>mk("p",v,"warning")));
+}
 function result() {
   revision++;
   $("aiResult").hidden = true;
   const mode = $("mode").value;
   $("ai").hidden = !modelReady || (simulationOnly && mode !== "demo");
+  if (mode === "authorized") {
+    last = null;
+    $("prob").textContent = "—";
+    $("bar").style.width = "0%";
+    $("modeLabel").textContent = "Historical · Groq";
+    $("delta").textContent = "No agent result yet";
+    $("explain").textContent = "Run the desk to request a real Groq forecast based on an authorized historical snapshot.";
+    $("runStatus").textContent = $("date").textContent = $("verdict").textContent = "";
+    $("error").hidden = true;
+    $("count").textContent = "0";
+    for (const id of ["debate", "evidence", "excluded", "risk"]) $(id).replaceChildren();
+    return;
+  }
   try {
     const r = SignalDesk.evaluate({
       mode,
@@ -97,25 +140,7 @@ function result() {
         return box;
       }),
     );
-    $("evidence").replaceChildren(
-      ...r.evidence.map((s) => {
-        const box = mk("details", "", "entry");
-        box.id = "source-" + s.id;
-        box.append(
-          mk("summary", s.id + " · " + s.title),
-          mk("p", s.date + " · " + s.locator),
-          mk("p", s.text),
-        );
-        if (s.url) {
-          const a = mk("a", "Open source");
-          a.href = s.url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          box.append(a);
-        }
-        return box;
-      }),
-    );
+    evidenceRows(r.evidence);
     $("count").textContent = r.rejected.length;
     $("excluded").replaceChildren(
       ...(r.rejected.length
@@ -149,22 +174,7 @@ function result() {
         : mode === "nse"
           ? "Private end-of-day data. Do not redistribute."
           : "Manually entered prices. Source not independently verified.");
-    $("risk").replaceChildren(
-      ...[
-        ["Decision", a.rule],
-        ["New paper allocation", cash(a.add)],
-        ["Cash after allocation", cash(a.cash)],
-        ["Position / sector exposure", a.stockPct + "% / " + a.sectorPct + "%"],
-        ["Drawdown from peak", a.drawdown + "%"],
-        ["Loss if INFY falls 12%", cash(a.stockShock)],
-        ["Loss if IT sector falls 8%", cash(a.sectorShock)],
-      ].map(([k, v]) => {
-        const el = mk("div", "", "riskline");
-        el.append(mk("span", k), mk("strong", v));
-        return el;
-      }),
-      ...a.violations.map((v) => mk("p", v, "warning")),
-    );
+    showRisk(a);
   } catch (e) {
     $("prob").textContent = "—";
     $("bar").style.width = "0%";
@@ -186,9 +196,61 @@ for (const b of document.querySelectorAll("[data-example]"))
     $("feed").value = SignalDesk.presets[b.dataset.example].text;
     $("feed").focus();
   });
+async function runAuthorized() {
+  result();
+  const started = revision;
+  const {rejected}=SignalDesk.evaluate({mode:"manual", text:$("feed").value});
+  $("count").textContent=String(rejected.length);
+  $("excluded").replaceChildren(...(rejected.length ? rejected.map(({text,why})=>{
+    const node=mk("article","","entry");
+    node.append(mk("p",why,"warning"),mk("p",text));
+    return node;
+  }) : [mk("p","Nothing quarantined in this run.","muted")]));
+  const code=$("judgePass").value;
+  if (!authorizedReady || !code) {
+    $("error").textContent = "A configured market snapshot and judge access code are needed.";
+    $("error").hidden=false;
+    return;
+  }
+  $("run").disabled=true;
+  $("runStatus").textContent="Three reviewers are reading their evidence. The judge follows.";
+  try {
+    const riskInputs=["peak","equity","stock","sector"].map(id=>$(id).valueAsNumber);
+    SignalDesk.risk(0,...riskInputs);
+    const response=await fetch("/api/authorized-review",{method:"POST",
+      headers:{"Content-Type":"application/json","X-Signal-Judge-Code":code},body:"{}"});
+    const flow=await response.json();
+    if (revision!==started || $("mode").value !== "authorized") return;
+    if (!response.ok) throw Error(flow.error || "The review did not complete.");
+    const {probability,reviewers,include,evidence,asOf,windowStart,model}=flow;
+    const a=SignalDesk.risk(probability ?? 0,...riskInputs);
+    $("prob").textContent=probability===null?"—":probability+"%";
+    $("bar").style.width=(probability??0)+"%";
+    $("delta").textContent=probability===null?"Judge abstained":"Groq reviewer and judge estimate";
+    $("date").textContent="As of "+asOf+" · five-session outlook · paper research only";
+    $("explain").textContent=probability===null?"The review yielded no eligible forecast.":"This is a heuristic, not calibrated investment advice. The portfolio must independently pass the paper risk rules.";
+    $("verdict").textContent="Judge included "+include.length+" of "+reviewers.length+" reviews.";
+    $("runStatus").textContent = "Groq · "+model+" · actual historical closes "+windowStart+" to "+asOf+". Not a live price feed.";
+    $("debate").replaceChildren(...reviewers.map((review,i)=>{
+      const box=mk("article","","card");
+      box.append(mk("strong",review.role),mk("span",review.stance,"tag"),mk("p",include.includes(i)?"Admitted by judge.":"Not admitted by judge."));
+      for(const id of review.citations){const a=mk("a",id);a.href="#source-"+id;box.append(a);}
+      return box;
+    }));
+    evidenceRows(evidence);
+    showRisk(a);
+  } catch(err) {
+    if(revision===started){
+      $("runStatus").textContent="No agent forecast was produced.";
+      $("error").textContent=err.message;
+      $("error").hidden=false;
+    }
+  } finally { $("run").disabled=false; }
+}
 async function run() {
   const started = revision;
   const mode = $("mode").value;
+  if (mode === "authorized") return runAuthorized();
   if (mode === "nse") {
     $("run").disabled = true;
     $("nseStatus").hidden = false;
@@ -279,6 +341,7 @@ $("reset").onclick = () => {
 $("mode").onchange = () => {
   const mode = $("mode").value;
   $("prices").hidden = mode !== "manual";
+  $("judgeAccess").hidden = mode !== "authorized";
   $("examples").hidden = mode !== "demo";
   $("nseStatus").hidden = mode !== "nse";
   $("feed").value = "";
@@ -296,6 +359,19 @@ if (
   fetch("/api/status")
     .then((r) => r.json())
     .then((s) => {
+      authorizedReady = !!s.authorizedReady;
+      const modeRow = $("mode").querySelector("[value=authorized]");
+      if (modeRow) modeRow.hidden = !authorizedReady;
+      if (authorizedReady) {
+        $("mode").value = "authorized";
+        $("mode").onchange();
+        $("connection").textContent = "Groq · historical research";
+        return;
+      }
+      if (s.authorizedMode) {
+        $("connection").textContent = "Simulation · live setup pending";
+        return;
+      }
       modelReady = !!s.enabled;
       nseReady = !!s.nse;
       simulationOnly = !!s.simulationOnly;

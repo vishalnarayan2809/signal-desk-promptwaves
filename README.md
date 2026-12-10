@@ -1,9 +1,9 @@
 # Signal Desk
+
+> **groq-live branch:** This is a separate Netlify build, not the existing static submission. Start with [live setup](LIVE-SETUP.md). The real mode runs three separate Groq reviewers and a judge against an authorized, dated snapshot. It remains disabled until the owner configures a key, judge code and approved data. No real model call or exchange feed has been verified as part of the local test suite.
 PromptWaves 2026 · “Signal in the noise” · educational Indian-equities research.
 
 Signal Desk follows INFY against NIFTY 50. It keeps three independent evidence streams separate (filings, relative close-to-close performance, issuer news), shows a judge verdict with a forecast horizon, and lets a skeptical judge add a feed item and rerun it. A separate paper-risk model can veto exposure. The UI is a plain research ledger rather than a promo landing page.
-
-[Open the public simulation](https://signal-desk-promptwaves.vishal174913.chatgpt.site) · no key required.
 
 ## Start
 - **Offline, no install:** open `SignalDesk.html`. This route runs the rules desk with simulation and manual price inputs. It doesn’t access a model or exchange.
@@ -29,7 +29,7 @@ Signal Desk follows INFY against NIFTY 50. It keeps three independent evidence s
 - F-01: [Infosys exchange filing, Oct 23, 2026, p.25](https://www.infosys.com/investors/documents/exchange-filings/2026/outcome-board-meeting23oct2026.pdf#page=25), guidance quote. N-01: [Infosys Newsroom](https://www.infosys.com/newsroom/press-releases.html), Oct 27 announcement paraphrased and marked issuer-only. F-03: [SEC 6-K Exhibit 99.1](https://www.sec.gov/Archives/edgar/data/1067491/000106749126000044/exv99w01.htm), opening and quarterly highlights covering deal value and free cash flow. The prototype does not crawl the news or offer broad social sentiment coverage; the news function explicitly abstains from inferring a catalyst from an uncorroborated source.
 - M-01, F-02 and R-01: locally authored synthetic inputs. M-02: manual or opt-in official historical closes. [NSE official integration and conditions](https://www.nseindia.in/nse-mcp). [Exchange data policy](https://www.nseindia.in/static/market-data/nse-data-policy). [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy/) and [Yahoo Finance](https://in.help.yahoo.com/kb/SLN2310.html) restrict data redistribution. Use only a licensed or organizer-authorized source for any shared real-price deployment.
 - Risk: long-only educational simulation; 10% position cap, 25% sector cap, 5% peak-to-current drawdown freeze, 12% stock shock, 8% IT-sector shock. Exposures outside this single-sector exercise are treated as cash. No brokerage, investments, or real funds. The probabilities are not calibrated and have no performance claim.
-- ChatGPT Dot assisted during the hackathon with design, research, code and tests. Default: rules only; optional: disclose the exact Ollama model used, or Groq / openai/gpt-oss-20b when used. Capture scripts are here. The demo video and screenshots are included in the delivered submission kit.
+- ChatGPT Dot assisted during the hackathon with design, research, code and tests. Default: rules only; optional: disclose the exact Ollama model used, or Groq / openai/gpt-oss-20b when used. Checked-in output and capture scripts are in this kit; nothing has been published or submitted.
 
 ## Verification and capture
 ```sh
